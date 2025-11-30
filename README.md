@@ -1,73 +1,70 @@
-# React + TypeScript + Vite
+# GasMeUp!
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+GasMeUp! is a Stellar-based swapping dApp that solves the classic gas-bootstrap problem: users can perform a token swap **without holding any XLM** in their wallet. The swap executes using an **atomic multi-operation transaction** combined with Stellar’s **fee-bump feature**, so the user never needs to acquire gas beforehand.
 
-Currently, two official plugins are available:
+The goal of the project is simple: let anyone exchange assets on-chain **even when their wallet balance is zero**, while preserving full trustlessness, atomicity, and native Stellar guarantees.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Key Idea
 
-## React Compiler
+Stellar supports multi-operation transactions with multiple source accounts. This allows us to place both sides of the trade in a single transaction:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Operation 1:** the dApp sends XLM to the user  
+- **Operation 2:** the user sends USDC (or any other asset) back to the dApp  
 
-## Expanding the ESLint configuration
+Both operations are wrapped together and submitted as one **atomic transaction**. If one fails, everything fails. There are no partial outcomes and no trust assumptions.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+To remove the gas requirement for the user, the backend wraps the transaction in a **fee-bump transaction**. Stellar allows a third-party fee payer, so the dApp pays the fee instead of the user.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+**Result:** users can start swapping even when their XLM balance is zero.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## How It Works
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+1. The backend creates a transaction containing both swap operations.  
+2. The backend signs the transaction for its part.  
+3. The partially-signed transaction is sent to the frontend.  
+4. The user’s wallet signs the transaction with their key.  
+5. The backend creates a fee-bump transaction and submits it.  
+6. If the transaction succeeds, both asset transfers occur simultaneously.
+
+There are no custodians, no pre-funding steps, and no separate approval transactions.
+
+## Features
+
+- No XLM required in the user’s wallet  
+- Trustless atomic swap  
+- Fee-bump execution for gas sponsorship  
+- Fully non-custodial architecture  
+- Works with standard Stellar wallets and SDKs  
+- Designed for a clean, simple, “single-action” UX  
+
+## Why Stellar?
+
+Stellar provides a native set of features that make this pattern clean and safe:
+
+- Multi-source accounts  
+- Atomic multi-operation transactions  
+- Fee-bump transactions (third-party fee sponsorship)  
+- Predictable, low fees  
+- Mature wallet ecosystem  
+
+This allows us to solve the gas bootstrap in a **protocol-level way**, not with centralized workarounds.
+
+## Components
+
+- **Backend:** builds and signs swap transactions, performs fee-bump submission  
+- **Frontend:** displays balances and swap UI, requests user signature from their wallet  
+- **Wallet integration:** any wallet that supports signing XDR transactions  
+
+## Flow
+
+```plaintext
+Backend ── builds inner atomic tx ──> Frontend
+Backend ◀─ signed inner tx ─── Wallet signs
+Backend ── wraps as fee-bump ──> Stellar Network
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Everything is non-custodial and enforced by the protocol.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Status
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+This project is in active development. Most of the functionality is yet to be implemented.
