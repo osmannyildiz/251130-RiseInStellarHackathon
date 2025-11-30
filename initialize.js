@@ -21,7 +21,7 @@ const dirname = path.dirname(__filename);
 const contractsDir = `${dirname}/.stellar/contract-ids`;
 
 // variable for later setting pinned version of soroban in "$(dirname/target/bin/soroban)"
-const cli = "stellar";
+const cli = "stellar@23.0.0";
 
 // Function to execute and log shell commands
 function exe(command) {
@@ -30,7 +30,9 @@ function exe(command) {
 }
 
 function fundAll() {
-  exe(`${cli} keys generate --fund ${process.env.STELLAR_ACCOUNT} | true`);
+  exe(
+    `${cli} keys generate --fund ${process.env.STELLAR_ACCOUNT} | ${cli} keys fund ${process.env.STELLAR_ACCOUNT} | true`
+  );
 }
 
 function removeFiles(pattern) {
@@ -39,8 +41,8 @@ function removeFiles(pattern) {
 }
 
 function buildAll() {
-  removeFiles(`${dirname}/target/wasm32-unknown-unknown/release/*.wasm`);
-  removeFiles(`${dirname}/target/wasm32-unknown-unknown/release/*.d`);
+  removeFiles(`${dirname}/target/wasm32v1-none/release/*.wasm`);
+  removeFiles(`${dirname}/target/wasm32v1-none/release/*.d`);
   exe(`${cli} contract build`);
 }
 
@@ -59,9 +61,7 @@ function deploy(wasm) {
 function deployAll() {
   mkdirSync(contractsDir, { recursive: true });
 
-  const wasmFiles = glob(
-    `${dirname}/target/wasm32-unknown-unknown/release/*.wasm`
-  );
+  const wasmFiles = glob(`${dirname}/target/wasm32v1-none/release/*.wasm`);
 
   wasmFiles.forEach(deploy);
 }
