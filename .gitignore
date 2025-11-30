@@ -22,3 +22,23 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Rust's output directory
+target
+
+# Local settings
+.soroban
+.stellar
+
+# environment variables
+.env
+.env.production
+
+# generated contract clients
+packages/*
+# if you have other workspace packages, add them here
+!packages/.gitkeep
+
+# generated contract client imports
+src/contracts/*
+!src/contracts/util.ts
